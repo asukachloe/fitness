@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Milkha Mode — Daily Workout</title>
+<meta name="theme-color" content="#1a1a2e" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏃</text></svg>" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overscroll-behavior-x: none; transition: background 0.3s; }
+  body.dark { background: #0f0f17; }
+  body.light { background: #f4f4f8; }
+  textarea { font-family: inherit; }
+  button { font-family: inherit; }
+</style>
+</head>
+<body class="dark">
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+// ─── THEMES ─────────────────────────────────────────────────────────
+
+const THEMES = {
+  dark: {
+    bg: "#0f0f17",
+    text: "#e8e8e8",
+    textDim: "#888",
+    textMuted: "#666",
+    textFaint: "#555",
+    textGhost: "#444",
+    textFooter: "#333",
+    cardBg: "rgba(255,255,255,0.03)",
+    cardBgAlt: "rgba(255,255,255,0.04)",
+    cardBorder: "rgba(255,255,255,0.06)",
+    cardBorderAlt: "rgba(255,255,255,0.08)",
+    pillBg: "rgba(255,255,255,0.06)",
+    pillColor: "#aaa",
+    checkBorder: "#444",
+    checkStroke: "#0f0f17",
+    checkedTextColor: "#666",
+    btnBg: "rgba(255,255,255,0.05)",
+    btnBorder: "rgba(255,255,255,0.08)",
+    btnColor: "#888",
+    headerOverlay: "rgba(255,255,255,0.15)",
+    headerTextDim: "rgba(255,255,255,0.6)",
+    headerTextMed: "rgba(255,255,255,0.7)",
+    headerTextBright: "rgba(255,255,255,0.8)",
+    swipeHint: "#555",
+    dotBg: "rgba(255,255,255,0.04)",
+    dotBorder: "rgba(255,255,255,0.08)",
+    dotColor: "#666",
+    // stats specific
+    statCardBg: "rgba(255,255,255,0.04)",
+    statCardBorder: "rgba(255,255,255,0.08)",
+    statLabel: "#666",
+    statSubLabel: "#555",
+    heatmapEmpty: "rgba(255,255,255,0.03)",
+    heatmapEmptyBorder: "rgba(255,255,255,0.04)",
+    heatmapBg: "rgba(255,255,255,0.03)",
+    heatmapBorder: "rgba(255,255,255,0.06)",
+    heatmapDayLabel: "#555",
+    heatmapWeekLabel: "#444",
+    legendLabel: "#555",
+    topExName: "#ccc",
+    topExCount: "#888",
+    topExBarBg: "rgba(255,255,255,0.06)",
+    splitBarBg: "rgba(255,255,255,0.06)",
+    splitCount: "#888",
+  },
+  light: {
+    bg: "#f4f4f8",
+    text: "#1a1a2e",
+    textDim: "#555",
+    textMuted: "#777",
+    textFaint: "#999",
+    textGhost: "#aaa",
+    textFooter: "#bbb",
+    cardBg: "rgba(0,0,0,0.02)",
+    cardBgAlt: "rgba(0,0,0,0.03)",
+    cardBorder: "rgba(0,0,0,0.07)",
+    cardBorderAlt: "rgba(0,0,0,0.10)",
+    pillBg: "rgba(0,0,0,0.05)",
+    pillColor: "#555",
+    checkBorder: "#ccc",
+    checkStroke: "#fff",
+    checkedTextColor: "#999",
+    btnBg: "rgba(0,0,0,0.04)",
+    btnBorder: "rgba(0,0,0,0.10)",
+    btnColor: "#666",
+    headerOverlay: "rgba(255,255,255,0.25)",
+    headerTextDim: "rgba(255,255,255,0.7)",
+    headerTextMed: "rgba(255,255,255,0.8)",
+    headerTextBright: "rgba(255,255,255,0.95)",
+    swipeHint: "#bbb",
+    dotBg: "rgba(0,0,0,0.04)",
+    dotBorder: "rgba(0,0,0,0.08)",
+    dotColor: "#999",
+    statCardBg: "rgba(0,0,0,0.03)",
+    statCardBorder: "rgba(0,0,0,0.08)",
+    statLabel: "#777",
+    statSubLabel: "#999",
+    heatmapEmpty: "rgba(0,0,0,0.03)",
+    heatmapEmptyBorder: "rgba(0,0,0,0.05)",
+    heatmapBg: "rgba(0,0,0,0.02)",
+    heatmapBorder: "rgba(0,0,0,0.06)",
+    heatmapDayLabel: "#999",
+    heatmapWeekLabel: "#aaa",
+    legendLabel: "#999",
+    topExName: "#333",
+    topExCount: "#777",
+    topExBarBg: "rgba(0,0,0,0.06)",
+    splitBarBg: "rgba(0,0,0,0.06)",
+    splitCount: "#777",
+  },
+};
+
+// ─── EXERCISE DATABASE ───────────────────────────────────────────────
+
+const EXERCISES = {
+  bbBenchPress: { name: "Barbell Bench Press", target: "Chest, Front Shoulders, Triceps", info: "Lie on a flat bench. Push the bar up from your chest until arms are straight. The main chest builder.", sets: 4, reps: "8-10", rest: 90 },
+  inclineDBPress: { name: "Incline Dumbbell Press", target: "Upper Chest, Front Shoulders", info: "Bench set at 30-45 degrees. Press dumbbells up. Hits the upper part of your chest that flat bench misses.", sets: 3, reps: "10-12", rest: 75 },
+  cableFly: { name: "Cable Fly", target: "Inner Chest, Chest Stretch", info: "Stand between cable machines. Bring handles together in a hugging motion. Great for chest squeeze and definition.", sets: 3, reps: 12, rest: 60 },
+  dbShoulderPress: { name: "Dumbbell Shoulder Press", target: "Shoulders (all heads), Triceps", info: "Sit or stand, press dumbbells overhead. Builds round, capped shoulders.", sets: 3, reps: "8-10", rest: 75 },
+  lateralRaise: { name: "Lateral Raise", target: "Side Shoulders", info: "Stand with dumbbells at sides. Raise arms out to the sides until shoulder height. Makes shoulders look wider.", sets: 3, reps: 15, rest: 45 },
+  tricepPushdown: { name: "Tricep Pushdown", target: "Triceps (back of arm)", info: "At a cable machine, push the handle down until arms are straight. Shapes the back of your arms.", sets: 3, reps: 12, rest: 45 },
+  closeGripBench: { name: "Close-Grip Bench Press", target: "Triceps, Inner Chest", info: "Bench press but with hands closer together (shoulder width). Shifts the work to your triceps.", sets: 3, reps: 10, rest: 75 },
+  dips: { name: "Dips", target: "Lower Chest, Triceps, Shoulders", info: "Support yourself on parallel bars, lower your body and push back up. A powerful upper body push movement.", sets: 3, reps: "8-12", rest: 75 },
+  bbRow: { name: "Barbell Row", target: "Upper Back, Lats, Rear Shoulders", info: "Bend over, pull the bar to your lower chest. Builds a thick, strong back.", sets: 4, reps: "8-10", rest: 90 },
+  latPulldown: { name: "Lat Pulldown", target: "Lats (V-shape muscles), Biceps", info: "Pull the bar down to your upper chest. Builds the wide V-shape in your back.", sets: 3, reps: "10-12", rest: 75 },
+  seatedCableRow: { name: "Seated Cable Row", target: "Mid Back, Lats, Rear Shoulders", info: "Sit at cable row station, pull handle to your stomach. Thickens your mid back.", sets: 3, reps: 10, rest: 75 },
+  facePulls: { name: "Face Pulls", target: "Rear Shoulders, Upper Back", info: "Pull rope attachment to your face, elbows high. Fixes posture and balances out all the pressing.", sets: 3, reps: 15, rest: 45 },
+  rearDeltFly: { name: "Rear Delt Fly", target: "Rear Shoulders", info: "Bend forward, raise dumbbells out to the sides. Targets the back of your shoulders for a 3D look.", sets: 3, reps: 15, rest: 45 },
+  dbCurl: { name: "Dumbbell Curl", target: "Biceps (front of arm)", info: "Stand with dumbbells, curl them up by bending elbows. The classic arm builder.", sets: 3, reps: 12, rest: 45 },
+  hammerCurl: { name: "Hammer Curl", target: "Biceps, Forearms", info: "Curl with palms facing each other. Works the outer bicep and forearm for thicker arms.", sets: 3, reps: 12, rest: 45 },
+  shrugs: { name: "Dumbbell Shrugs", target: "Traps (upper back/neck area)", info: "Hold heavy dumbbells, shrug your shoulders up toward your ears. Builds the traps.", sets: 3, reps: 12, rest: 60 },
+  bbSquat: { name: "Barbell Squat", target: "Quads, Glutes, Core", info: "Bar on upper back, squat down until thighs are parallel. The king of leg exercises. Builds overall leg size and strength.", sets: 4, reps: "8-10", rest: 120 },
+  bulgarianSplitSquat: { name: "Bulgarian Split Squat", target: "Quads, Glutes, Balance", info: "Rear foot on a bench, lunge down on the front leg. Builds single-leg strength and fixes imbalances.", sets: 3, reps: "10 each leg", rest: 75 },
+  legPress: { name: "Leg Press", target: "Quads, Glutes, Hamstrings", info: "Push the platform away with your feet. A safe way to go heavy on legs without loading your spine.", sets: 3, reps: "10-12", rest: 90 },
+  legCurl: { name: "Leg Curl", target: "Hamstrings (back of thigh)", info: "Curl the pad toward your butt while lying face down. Isolates the hamstrings for injury prevention and strength.", sets: 3, reps: 12, rest: 60 },
+  legExtension: { name: "Leg Extension", target: "Quads (front of thigh)", info: "Sit in the machine, straighten your legs. Isolates the quads for definition and burn.", sets: 3, reps: 12, rest: 60 },
+  hipThrust: { name: "Hip Thrust", target: "Glutes, Hamstrings", info: "Back against a bench, drive hips up with a barbell. The best exercise for building strong glutes.", sets: 3, reps: 10, rest: 75 },
+  calfRaises: { name: "Calf Raises", target: "Calves", info: "Stand on edge of a step, raise up on your toes. Builds defined calves.", sets: 3, reps: 15, rest: 45 },
+  walkingLunge: { name: "Walking Lunge", target: "Quads, Glutes, Balance", info: "Step forward into a lunge, alternate legs as you walk. Burns legs and builds coordination.", sets: 3, reps: "12 each leg", rest: 75 },
+  hangingLegRaise: { name: "Hanging Leg Raise", target: "Lower Abs, Hip Flexors", info: "Hang from a bar, raise your legs until parallel. One of the best moves for lower abs.", sets: 3, reps: 12, rest: 45 },
+  abWheel: { name: "Ab Wheel Rollout", target: "Entire Core, Shoulders", info: "Kneel, roll the wheel forward and pull back. Intense full-core exercise that builds a strong midsection.", sets: 3, reps: 10, rest: 60 },
+  plank: { name: "Plank Hold", target: "Entire Core, Stabilizers", info: "Hold a push-up position on your forearms. Builds deep core stability and endurance.", sets: 3, reps: "45 sec", rest: 30 },
+  russianTwist: { name: "Russian Twist", target: "Obliques (side abs)", info: "Sit with feet off floor, twist side to side with a weight. Builds rotational core strength.", sets: 3, reps: "20 each side", rest: 30 },
+  bicycleCrunch: { name: "Bicycle Crunch", target: "Upper Abs, Obliques", info: "Lie on back, bring opposite elbow to knee in a pedaling motion. Works the whole six-pack area.", sets: 3, reps: "15 each side", rest: 30 },
+  deadBug: { name: "Dead Bug", target: "Deep Core, Coordination", info: "Lie on back, extend opposite arm and leg while keeping your lower back pressed down. Great for core control.", sets: 3, reps: "10 each side", rest: 30 },
+  mountainClimbers: { name: "Mountain Climbers", target: "Core, Hip Flexors, Cardio", info: "In push-up position, drive knees to chest alternately at speed. Works your core while getting your heart rate up.", sets: 3, reps: "20 each side", rest: 30 },
+  cableCrunch: { name: "Cable Crunch", target: "Upper Abs", info: "Kneel at a cable machine, crunch down against the weight. Lets you add heavy resistance to your ab training.", sets: 3, reps: 15, rest: 45 },
+  sidePlank: { name: "Side Plank", target: "Obliques, Core Stabilizers", info: "Lie on your side, prop yourself on one forearm. Builds side core strength and stability.", sets: 3, reps: "25 sec each side", rest: 30 },
+  flutterKicks: { name: "Flutter Kicks", target: "Lower Abs", info: "Lie on back, kick legs up and down in small motions. Constant tension on your lower abs.", sets: 3, reps: 30, rest: 30 },
+  vUps: { name: "V-Ups", target: "Upper and Lower Abs", info: "Lie flat, simultaneously lift legs and torso to touch your toes. A full-range ab movement.", sets: 3, reps: 12, rest: 30 },
+  warmUpJog: { name: "Warm-Up Jog", target: "Full Body Warm-Up", info: "Easy jog to get blood flowing and prepare your muscles. Gradually increase pace.", sets: 1, reps: "5 min", rest: 0 },
+  sprints50m: { name: "50m Sprints", target: "Legs, Explosiveness, Fat Burn", info: "Sprint 50 meters at 75-80% effort, walk back to start. Builds explosive speed and burns serious calories.", sets: 5, reps: "1 sprint", rest: 60 },
+  sprints100m: { name: "100m Sprints", target: "Legs, Speed, Cardio", info: "Sprint 100 meters at 80-85% effort, walk back to start. The classic sprint distance for athletic conditioning.", sets: 6, reps: "1 sprint", rest: 90 },
+  sprints200m: { name: "200m Sprints", target: "Legs, Endurance, Fat Burn", info: "Sprint 200 meters at 80% effort. Longer distance builds speed endurance and torches fat.", sets: 6, reps: "1 sprint", rest: 120 },
+  sprints400m: { name: "400m Sprints", target: "Full Body Endurance, Mental Toughness", info: "Sprint 400 meters at 75% effort. One of the hardest distances — builds insane conditioning.", sets: 4, reps: "1 sprint", rest: 150 },
+  boxJumps: { name: "Box Jumps", target: "Quads, Glutes, Explosiveness", info: "Jump onto a sturdy box or platform. Builds explosive leg power and athleticism.", sets: 3, reps: 10, rest: 45 },
+  burpees: { name: "Burpees", target: "Full Body, Cardio", info: "Drop to floor, do a push-up, jump up. The ultimate full-body conditioning move. Tough but effective.", sets: 3, reps: 10, rest: 45 },
+  dbThrusters: { name: "Dumbbell Thrusters", target: "Legs, Shoulders, Full Body", info: "Squat holding dumbbells at shoulders, then stand and press overhead in one motion. Works everything.", sets: 3, reps: 10, rest: 60 },
+  kbSwings: { name: "Kettlebell Swings", target: "Glutes, Hamstrings, Core, Cardio", info: "Swing a kettlebell from between your legs to chest height using hip drive. Builds posterior chain power.", sets: 3, reps: 15, rest: 45 },
+  battleRopes: { name: "Battle Ropes", target: "Shoulders, Arms, Core, Cardio", info: "Wave heavy ropes up and down as fast as you can. Insane upper body cardio. Use jump rope if unavailable.", sets: 3, reps: "25 sec", rest: 45 },
+  jumpRope: { name: "Jump Rope", target: "Calves, Coordination, Cardio", info: "Classic jump rope at moderate to fast pace. Great for footwork, coordination, and burning calories.", sets: 3, reps: "40 sec", rest: 30 },
+  tabataBurpees: { name: "Tabata: Burpees", target: "Full Body, Cardio Burn", info: "20 seconds all-out burpees, 10 seconds rest. Repeat 4 times (2 min total). Maximum fat burning in minimum time.", sets: 1, reps: "4 rounds (2 min)", rest: 0 },
+  tabataMtClimbers: { name: "Tabata: Mountain Climbers", target: "Core, Cardio Burn", info: "20 seconds all-out mountain climbers, 10 seconds rest. Repeat 4 times (2 min total). Core on fire.", sets: 1, reps: "4 rounds (2 min)", rest: 0 },
+  tabataJumpSquats: { name: "Tabata: Jump Squats", target: "Legs, Explosiveness, Cardio", info: "20 seconds jump squats, 10 seconds rest. Repeat 4 times (2 min total). Legs will be shaking.", sets: 1, reps: "4 rounds (2 min)", rest: 0 },
+  tabataHighKnees: { name: "Tabata: High Knees", target: "Hip Flexors, Cardio Burn", info: "20 seconds high knees as fast as possible, 10 seconds rest. Repeat 4 times (2 min total). Great finisher.", sets: 1, reps: "4 rounds (2 min)", rest: 0 },
+  pushUps: { name: "Push-Ups", target: "Chest, Shoulders, Triceps", info: "Hands on floor, shoulder width apart. Lower your chest to the ground and push back up. No equipment needed — the classic chest and arm builder.", sets: 3, reps: "15-20", rest: 45 },
+  diamondPushUps: { name: "Diamond Push-Ups", target: "Triceps, Inner Chest", info: "Push-up with hands close together forming a diamond shape. Shifts the work to your triceps. Harder than regular push-ups.", sets: 3, reps: "10-12", rest: 45 },
+  widePushUps: { name: "Wide Push-Ups", target: "Outer Chest, Shoulders", info: "Push-up with hands placed wider than shoulder width. Puts more stretch and load on your outer chest.", sets: 3, reps: "12-15", rest: 45 },
+  declinePushUps: { name: "Decline Push-Ups", target: "Upper Chest, Front Shoulders", info: "Feet elevated on a bench or step, hands on floor. Targets the upper chest — like an incline press without weights.", sets: 3, reps: "10-15", rest: 45 },
+  pikePushUps: { name: "Pike Push-Ups", target: "Shoulders, Triceps", info: "Get into a V shape with hips high, lower your head toward the floor. Works your shoulders like an overhead press but with just bodyweight.", sets: 3, reps: "10-12", rest: 60 },
+  bodyweightSquats: { name: "Bodyweight Squats", target: "Quads, Glutes, Core", info: "Stand with feet shoulder width, squat down until thighs are parallel. No weight needed. Keep chest up and push through your heels.", sets: 3, reps: 20, rest: 45 },
+  jumpSquats: { name: "Jump Squats", target: "Quads, Glutes, Explosiveness", info: "Squat down then explode upward into a jump. Land softly and repeat. Builds explosive leg power and burns a ton of calories.", sets: 3, reps: 15, rest: 60 },
+  lunges: { name: "Lunges", target: "Quads, Glutes, Balance", info: "Step forward, lower your back knee toward the ground, push back up. Alternate legs. Great for legs without any equipment.", sets: 3, reps: "12 each leg", rest: 60 },
+  gluteBridge: { name: "Glute Bridge", target: "Glutes, Hamstrings, Lower Back", info: "Lie on your back, feet flat on floor, drive hips up and squeeze your glutes at the top. Builds strong glutes without any equipment.", sets: 3, reps: 15, rest: 45 },
+  wallSit: { name: "Wall Sit", target: "Quads, Endurance", info: "Back against a wall, slide down until thighs are parallel to floor. Hold the position. Burns your quads and builds endurance.", sets: 3, reps: "30-45 sec", rest: 45 },
+  calfRaiseBW: { name: "Bodyweight Calf Raises", target: "Calves", info: "Stand on the edge of a step or flat ground. Rise up on your toes and lower back down slowly. No weight needed.", sets: 3, reps: 20, rest: 30 },
+  sitUps: { name: "Sit-Ups", target: "Upper Abs, Hip Flexors", info: "Lie on your back, knees bent, feet flat. Curl your whole upper body up toward your knees. A classic ab exercise you can do anywhere.", sets: 3, reps: 20, rest: 30 },
+  crunches: { name: "Crunches", target: "Upper Abs", info: "Lie on your back, lift just your shoulders off the floor by squeezing your abs. Shorter range than sit-ups but more focused on the abs.", sets: 3, reps: 25, rest: 30 },
+  legRaises: { name: "Lying Leg Raises", target: "Lower Abs", info: "Lie flat on your back, keep legs straight, raise them up to 90 degrees and lower slowly. Great for lower abs without any bar to hang from.", sets: 3, reps: 15, rest: 30 },
+  supermanHold: { name: "Superman Hold", target: "Lower Back, Glutes", info: "Lie face down, lift arms and legs off the floor at the same time. Hold for 2-3 seconds. Strengthens your lower back.", sets: 3, reps: 12, rest: 30 },
+  highKnees: { name: "High Knees", target: "Hip Flexors, Cardio, Core", info: "Run in place, driving knees as high as possible. Great warm-up and cardio move you can do in a small space.", sets: 3, reps: "30 sec", rest: 30 },
+  pullUps: { name: "Pull-Ups", target: "Lats, Biceps, Upper Back", info: "Grab an overhead bar, pull your chin above it. The best bodyweight back exercise. Use a door frame bar or playground bar.", sets: 3, reps: "6-10", rest: 90 },
+  invertedRow: { name: "Inverted Row (Table Row)", target: "Upper Back, Biceps, Rear Shoulders", info: "Lie under a sturdy table or low bar, grab the edge, pull your chest up. A pull-up alternative you can do at home.", sets: 3, reps: "10-12", rest: 60 },
+  briskWalk: { name: "Brisk Walk", target: "Active Recovery, Blood Flow", info: "Walk at a quick pace. Gets blood flowing to sore muscles, speeds up recovery without adding fatigue.", sets: 1, reps: "20-30 min", rest: 0 },
+  foamRolling: { name: "Foam Rolling", target: "Muscle Recovery, Flexibility", info: "Roll sore muscles on a foam roller slowly. Breaks up tightness and helps you recover faster.", sets: 1, reps: "10-15 min", rest: 0 },
+  stretching: { name: "Full Body Stretching", target: "Flexibility, Recovery", info: "Hold each stretch 30 seconds. Focus on hamstrings, quads, hip flexors, chest, shoulders, and back.", sets: 1, reps: "15-20 min", rest: 0 },
+  yoga: { name: "Light Yoga / Mobility", target: "Flexibility, Joint Health, Mental Recovery", info: "Easy yoga flow or joint mobility work. Keeps you moving without beating up your body. Follow a 20 min YouTube flow.", sets: 1, reps: "20 min", rest: 0 },
+};
+
+// ─── 7-DAY REPEATING CYCLE ──────────────────────────────────────────
+// This pattern repeats forever. Day 0 = start date (Mar 26, 2026)
+
+const DAY_TEMPLATES = [
+  {
+    session: "Push Day", subtitle: "Chest, Shoulders, Triceps + Sprints", type: "workout", color: "#e74c3c", icon: "💪",
+    sections: [
+      { title: "Warm-Up & Sprints", note: "Get your blood flowing first, then hit sprints before you're fatigued", exercises: ["warmUpJog", "sprints100m"] },
+      { title: "Push Circuit", note: "Rest 75-90s between sets. Go heavy but maintain good form", exercises: ["bbBenchPress", "inclineDBPress", "cableFly", "dbShoulderPress", "lateralRaise", "tricepPushdown"] },
+      { title: "Bodyweight Push", note: "No machines needed — finish off the chest and arms with these", exercises: ["pushUps", "diamondPushUps", "declinePushUps", "pikePushUps"] },
+      { title: "Core Finisher", note: "Minimal rest — keep it moving", exercises: ["hangingLegRaise", "plank", "crunches", "sitUps"] },
+    ],
+  },
+  {
+    session: "Pull Day", subtitle: "Back, Biceps + Core", type: "workout", color: "#3498db", icon: "🏋️",
+    sections: [
+      { title: "Warm-Up & Sprints", note: "Short sprint block to prime your nervous system", exercises: ["warmUpJog", "sprints50m"] },
+      { title: "Pull Circuit", note: "Squeeze your back on every rep. Feel the muscle work, don't just move weight", exercises: ["bbRow", "latPulldown", "seatedCableRow", "facePulls", "dbCurl", "hammerCurl"] },
+      { title: "Bodyweight Pull", note: "No machines — use a bar or sturdy table for these", exercises: ["pullUps", "invertedRow"] },
+      { title: "Core Work", note: "Slow and controlled — quality over speed", exercises: ["abWheel", "russianTwist", "deadBug", "legRaises", "supermanHold"] },
+    ],
+  },
+  {
+    session: "Active Recovery", subtitle: "Move light, recover smart", type: "rest", color: "#27ae60", icon: "🧘",
+    sections: [
+      { title: "Recovery Work", note: "No heavy lifting today. Keep it easy — your muscles grow during rest, not during workouts", exercises: ["briskWalk", "foamRolling", "stretching"] },
+    ],
+  },
+  {
+    session: "Leg Day", subtitle: "Quads, Hamstrings, Glutes, Calves + Sprints", type: "workout", color: "#2ecc71", icon: "🦵",
+    sections: [
+      { title: "Warm-Up & Sprints", note: "Sprints first while legs are fresh. Explosive work before heavy lifting", exercises: ["warmUpJog", "sprints100m"] },
+      { title: "Leg Circuit", note: "Rest 90-120s on squats, 60-75s on isolation moves. Go deep on squats", exercises: ["bbSquat", "bulgarianSplitSquat", "legCurl", "legExtension", "hipThrust", "calfRaises"] },
+      { title: "Bodyweight Legs", note: "No machines — finish off legs with these anywhere", exercises: ["bodyweightSquats", "lunges", "gluteBridge", "wallSit", "calfRaiseBW"] },
+      { title: "Core Finisher", note: "Strong legs need a strong core to support them", exercises: ["crunches", "flutterKicks", "sidePlank", "sitUps"] },
+    ],
+  },
+  {
+    session: "Athletic Circuit", subtitle: "Full Body Power + Conditioning", type: "workout", color: "#9b59b6", icon: "⚡",
+    sections: [
+      { title: "Warm-Up", note: "Light jog to get ready for explosive work", exercises: ["warmUpJog"] },
+      { title: "Power Circuit — Do 5 Rounds", note: "Do all exercises back to back, then rest 90s between rounds. This is the conditioning block", exercises: ["boxJumps", "burpees", "dbThrusters", "mountainClimbers", "battleRopes", "kbSwings"] },
+      { title: "Bodyweight Burnout", note: "No equipment needed — pure bodyweight to finish you off", exercises: ["pushUps", "jumpSquats", "highKnees", "bodyweightSquats", "plank"] },
+      { title: "Tabata Finisher", note: "4 minutes of hell. Give it everything you've got", exercises: ["tabataBurpees", "tabataMtClimbers"] },
+    ],
+  },
+  {
+    session: "HIIT + Core Blitz", subtitle: "Sprint Intervals + Core Destruction", type: "workout", color: "#e67e22", icon: "🔥",
+    sections: [
+      { title: "Warm-Up", note: "Easy jog to prepare for high intensity intervals", exercises: ["warmUpJog"] },
+      { title: "Sprint HIIT", note: "These are brutal but they work. Give 80-85% effort, walk to recover", exercises: ["sprints200m", "sprints400m"] },
+      { title: "Core Destruction", note: "All bodyweight, no machines — just you vs your abs. Minimal rest between moves", exercises: ["sitUps", "crunches", "legRaises", "bicycleCrunch", "russianTwist", "plank", "flutterKicks", "supermanHold"] },
+      { title: "Tabata Finisher", note: "Last push of the day — empty the tank", exercises: ["tabataJumpSquats", "tabataHighKnees"] },
+    ],
+  },
+  {
+    session: "Rest Day", subtitle: "Full rest — you earned it", type: "rest", color: "#7f8c8d", icon: "😴",
+    sections: [
+      { title: "Rest & Recover", note: "Take the day completely off. Sleep well, eat well, hydrate. Your body rebuilds today", exercises: ["stretching", "yoga"] },
+    ],
+  },
+];
+
+// ─── DATE UTILS ──────────────────────────────────────────────────────
+
+const CYCLE_START = new Date(2026, 2, 26); // Mar 26, 2026
+CYCLE_START.setHours(0, 0, 0, 0);
+
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function dateToKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function addDays(date, n) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+
+function getDayTemplate(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  const diff = Math.floor((d - CYCLE_START) / (1000 * 60 * 60 * 24));
+  const idx = ((diff % 7) + 7) % 7;
+  return DAY_TEMPLATES[idx];
+}
+
+function formatDate(date) {
+  return `${DAY_NAMES[date.getDay()]}, ${MONTH_NAMES[date.getMonth()]} ${date.getDate()}`;
+}
+
+function getWeekNumber(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  const diff = Math.floor((d - CYCLE_START) / (1000 * 60 * 60 * 24));
+  if (diff < 0) return 0;
+  return Math.floor(diff / 7) + 1;
+}
+
+function getCycleNumber(date) {
+  const week = getWeekNumber(date);
+  if (week <= 0) return 1;
+  return Math.ceil(week / 4);
+}
+
+function isBeforeStart(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d < CYCLE_START;
+}
+
+// ─── STORAGE ─────────────────────────────────────────────────────────
+
+const STORAGE_KEY = "milkha-daily-v1";
+const THEME_KEY = "milkha-theme";
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return { checked: {}, notes: {} };
+}
+
+function saveData(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+}
+
+function loadTheme() {
+  try { return localStorage.getItem(THEME_KEY) || "dark"; } catch { return "dark"; }
+}
+
+function saveTheme(t) {
+  try { localStorage.setItem(THEME_KEY, t); } catch {}
+}
+
+// ─── STATS UTILS ────────────────────────────────────────────────────
+
+function computeStats(data) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const dayResults = [];
+  let d = new Date(CYCLE_START);
+  d.setHours(0, 0, 0, 0);
+
+  while (d <= today) {
+    const dk = dateToKey(d);
+    const tmpl = getDayTemplate(d);
+    const allEx = tmpl.sections.flatMap(s => s.exercises);
+    const total = allEx.length;
+    let done = 0;
+    allEx.forEach((_, i) => { if (data.checked[`${dk}-${i}`]) done++; });
+    const completed = total > 0 && done === total;
+    const isWorkout = tmpl.type === "workout";
+    dayResults.push({ date: new Date(d), key: dk, template: tmpl, total, done, completed, isWorkout });
+    d = addDays(d, 1);
+  }
+
+  let totalExercisesDone = 0;
+  Object.values(data.checked).forEach(v => { if (v) totalExercisesDone++; });
+
+  const workoutDays = dayResults.filter(r => r.isWorkout);
+  const completedWorkoutDays = workoutDays.filter(r => r.completed);
+  const missedWorkoutDays = workoutDays.filter(r => !r.completed && r.done === 0 && r.date < today);
+  const partialWorkoutDays = workoutDays.filter(r => !r.completed && r.done > 0 && r.date < today);
+
+  let currentStreak = 0;
+  for (let i = dayResults.length - 1; i >= 0; i--) {
+    const r = dayResults[i];
+    if (!r.isWorkout) continue;
+    if (r.completed) currentStreak++;
+    else break;
+  }
+
+  let bestStreak = 0, tempStreak = 0;
+  for (let i = 0; i < dayResults.length; i++) {
+    const r = dayResults[i];
+    if (!r.isWorkout) continue;
+    if (r.completed) { tempStreak++; bestStreak = Math.max(bestStreak, tempStreak); }
+    else { tempStreak = 0; }
+  }
+
+  const completionRate = workoutDays.length > 0 ? Math.round((completedWorkoutDays.length / workoutDays.length) * 100) : 0;
+
+  const weeks = [];
+  for (let w = 0; w < 8; w++) {
+    const weekStart = addDays(today, -(today.getDay()) - (w * 7));
+    weekStart.setHours(0, 0, 0, 0);
+    const weekDays = [];
+    for (let wd = 0; wd < 7; wd++) {
+      const wd2 = addDays(weekStart, wd);
+      if (isBeforeStart(wd2)) { weekDays.push(null); continue; }
+      const found = dayResults.find(r => dateToKey(r.date) === dateToKey(wd2));
+      weekDays.push(found || null);
+    }
+    weeks.unshift({ start: weekStart, days: weekDays });
+  }
+
+  const exerciseCounts = {};
+  Object.keys(data.checked).forEach(k => {
+    if (!data.checked[k]) return;
+    const parts = k.split("-");
+    if (parts.length < 4) return;
+    const dDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+    dDate.setHours(0, 0, 0, 0);
+    if (isBeforeStart(dDate)) return;
+    const idx = parseInt(parts[3]);
+    const tmpl = getDayTemplate(dDate);
+    const allEx = tmpl.sections.flatMap(s => s.exercises);
+    if (idx < allEx.length) {
+      const ex = EXERCISES[allEx[idx]];
+      if (ex) exerciseCounts[ex.name] = (exerciseCounts[ex.name] || 0) + 1;
+    }
+  });
+
+  const topExercises = Object.entries(exerciseCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+  // Body part breakdown
+  const BODY_MAP = {
+    bbBenchPress: ["Chest", "Shoulders", "Triceps"],
+    inclineDBPress: ["Chest", "Shoulders"],
+    cableFly: ["Chest"],
+    dbShoulderPress: ["Shoulders", "Triceps"],
+    lateralRaise: ["Shoulders"],
+    tricepPushdown: ["Triceps"],
+    closeGripBench: ["Triceps", "Chest"],
+    dips: ["Chest", "Triceps", "Shoulders"],
+    bbRow: ["Back", "Shoulders"],
+    latPulldown: ["Back", "Biceps"],
+    seatedCableRow: ["Back", "Shoulders"],
+    facePulls: ["Shoulders", "Back"],
+    rearDeltFly: ["Shoulders"],
+    dbCurl: ["Biceps"],
+    hammerCurl: ["Biceps", "Forearms"],
+    shrugs: ["Traps"],
+    bbSquat: ["Quads", "Glutes", "Core"],
+    bulgarianSplitSquat: ["Quads", "Glutes"],
+    legPress: ["Quads", "Glutes", "Hamstrings"],
+    legCurl: ["Hamstrings"],
+    legExtension: ["Quads"],
+    hipThrust: ["Glutes", "Hamstrings"],
+    calfRaises: ["Calves"],
+    walkingLunge: ["Quads", "Glutes"],
+    hangingLegRaise: ["Core"],
+    abWheel: ["Core", "Shoulders"],
+    plank: ["Core"],
+    russianTwist: ["Core"],
+    bicycleCrunch: ["Core"],
+    deadBug: ["Core"],
+    mountainClimbers: ["Core", "Cardio"],
+    cableCrunch: ["Core"],
+    sidePlank: ["Core"],
+    flutterKicks: ["Core"],
+    vUps: ["Core"],
+    warmUpJog: ["Cardio"],
+    sprints50m: ["Quads", "Glutes", "Cardio"],
+    sprints100m: ["Quads", "Glutes", "Cardio"],
+    sprints200m: ["Quads", "Glutes", "Cardio"],
+    sprints400m: ["Quads", "Glutes", "Cardio"],
+    boxJumps: ["Quads", "Glutes"],
+    burpees: ["Full Body", "Cardio"],
+    dbThrusters: ["Quads", "Shoulders"],
+    kbSwings: ["Glutes", "Hamstrings", "Core"],
+    battleRopes: ["Shoulders", "Core", "Cardio"],
+    jumpRope: ["Calves", "Cardio"],
+    tabataBurpees: ["Full Body", "Cardio"],
+    tabataMtClimbers: ["Core", "Cardio"],
+    tabataJumpSquats: ["Quads", "Glutes", "Cardio"],
+    tabataHighKnees: ["Core", "Cardio"],
+    pushUps: ["Chest", "Shoulders", "Triceps"],
+    diamondPushUps: ["Triceps", "Chest"],
+    widePushUps: ["Chest", "Shoulders"],
+    declinePushUps: ["Chest", "Shoulders"],
+    pikePushUps: ["Shoulders", "Triceps"],
+    bodyweightSquats: ["Quads", "Glutes"],
+    jumpSquats: ["Quads", "Glutes"],
+    lunges: ["Quads", "Glutes"],
+    gluteBridge: ["Glutes", "Hamstrings"],
+    wallSit: ["Quads"],
+    calfRaiseBW: ["Calves"],
+    sitUps: ["Core"],
+    crunches: ["Core"],
+    legRaises: ["Core"],
+    supermanHold: ["Back", "Glutes"],
+    highKnees: ["Core", "Cardio"],
+    pullUps: ["Back", "Biceps"],
+    invertedRow: ["Back", "Biceps"],
+    briskWalk: ["Cardio"],
+    foamRolling: ["Recovery"],
+    stretching: ["Recovery"],
+    yoga: ["Recovery"],
+  };
+
+  const bodyPartCounts = {};
+  Object.keys(data.checked).forEach(k => {
+    if (!data.checked[k]) return;
+    const parts = k.split("-");
+    if (parts.length < 4) return;
+    const dDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+    dDate.setHours(0, 0, 0, 0);
+    if (isBeforeStart(dDate)) return;
+    const idx = parseInt(parts[3]);
+    const tmpl = getDayTemplate(dDate);
+    const allEx = tmpl.sections.flatMap(s => s.exercises);
+    if (idx < allEx.length) {
+      const exKey = allEx[idx];
+      const bpList = BODY_MAP[exKey] || [];
+      bpList.forEach(bp => { bodyPartCounts[bp] = (bodyPartCounts[bp] || 0) + 1; });
+    }
+  });
+
+  const bodyParts = Object.entries(bodyPartCounts).sort((a, b) => b[1] - a[1]);
+
+  return {
+    totalDays: dayResults.length,
+    totalExercisesDone,
+    totalWorkoutDays: workoutDays.length,
+    completedWorkoutDays: completedWorkoutDays.length,
+    missedWorkoutDays: missedWorkoutDays.length,
+    partialWorkoutDays: partialWorkoutDays.length,
+    currentStreak, bestStreak, completionRate, weeks, topExercises, bodyParts, dayResults,
+  };
+}
+
+// ─── STATS PAGE ─────────────────────────────────────────────────────
+
+function StatsPage({ data, onClose, theme }) {
+  const t = THEMES[theme];
+  const stats = computeStats(data);
+
+  const statCardStyle = {
+    background: t.statCardBg, border: `1px solid ${t.statCardBorder}`,
+    borderRadius: 12, padding: "16px", textAlign: "center",
+  };
+  const statNumStyle = (color) => ({
+    fontSize: 32, fontWeight: 800, fontFamily: "'Space Mono', monospace", color, lineHeight: 1,
+  });
+  const statLabelStyle = {
+    fontSize: 10, fontFamily: "'Space Mono', monospace", color: t.statLabel,
+    textTransform: "uppercase", letterSpacing: 1, marginTop: 6,
+  };
+  const sectionTitleStyle = {
+    fontSize: 12, fontWeight: 800, fontFamily: "'Space Mono', monospace",
+    textTransform: "uppercase", letterSpacing: 2, color: t.textDim, marginBottom: 12, marginTop: 28,
+  };
+
+  return (
+    <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", maxWidth: 540, margin: "0 auto", padding: "0 0 40px", minHeight: "100vh", color: t.text }}>
+      <div style={{ background: "linear-gradient(135deg, #6366f1dd, #6366f188)", padding: "24px 20px 20px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+          <div style={{ fontSize: 10, fontFamily: "'Space Mono', monospace", letterSpacing: 3, textTransform: "uppercase", color: "rgba(255,255,255,0.6)", fontWeight: 700 }}>Milkha Mode</div>
+          <button onClick={onClose} style={{ background: "rgba(255,255,255,0.15)", border: "none", borderRadius: 8, padding: "6px 14px", color: "white", fontSize: 11, fontFamily: "'Space Mono', monospace", fontWeight: 700, cursor: "pointer", letterSpacing: 1 }}>BACK</button>
+        </div>
+        <div style={{ fontSize: 24, fontWeight: 800, color: "white" }}>Your Stats</div>
+        <div style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", marginTop: 4 }}>Track your grind</div>
+      </div>
+
+      <div style={{ padding: "0 16px" }}>
+        <div style={sectionTitleStyle}>Streak</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div style={{ ...statCardStyle, border: stats.currentStreak > 0 ? "1px solid rgba(250,204,21,0.3)" : statCardStyle.border, background: stats.currentStreak > 0 ? "rgba(250,204,21,0.06)" : statCardStyle.background }}>
+            <div style={statNumStyle(stats.currentStreak > 0 ? "#facc15" : t.textFaint)}>{stats.currentStreak}</div>
+            <div style={statLabelStyle}>Current Streak</div>
+            <div style={{ fontSize: 9, color: t.statSubLabel, marginTop: 2 }}>workout days</div>
+          </div>
+          <div style={statCardStyle}>
+            <div style={statNumStyle("#f97316")}>{stats.bestStreak}</div>
+            <div style={statLabelStyle}>Best Streak</div>
+            <div style={{ fontSize: 9, color: t.statSubLabel, marginTop: 2 }}>workout days</div>
+          </div>
+        </div>
+
+        <div style={sectionTitleStyle}>Overview</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+          <div style={statCardStyle}><div style={statNumStyle("#4ade80")}>{stats.completedWorkoutDays}</div><div style={statLabelStyle}>Days Done</div></div>
+          <div style={statCardStyle}><div style={statNumStyle("#ef4444")}>{stats.missedWorkoutDays}</div><div style={statLabelStyle}>Days Missed</div></div>
+          <div style={statCardStyle}><div style={statNumStyle("#f59e0b")}>{stats.partialWorkoutDays}</div><div style={statLabelStyle}>Partial</div></div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
+          <div style={statCardStyle}><div style={statNumStyle("#818cf8")}>{stats.totalExercisesDone}</div><div style={statLabelStyle}>Exercises Done</div></div>
+          <div style={statCardStyle}>
+            <div style={statNumStyle(stats.completionRate >= 80 ? "#4ade80" : stats.completionRate >= 50 ? "#f59e0b" : "#ef4444")}>{stats.completionRate}%</div>
+            <div style={statLabelStyle}>Completion Rate</div>
+          </div>
+        </div>
+
+        <div style={sectionTitleStyle}>Last 8 Weeks</div>
+        <div style={{ background: t.heatmapBg, border: `1px solid ${t.heatmapBorder}`, borderRadius: 12, padding: 14, overflow: "hidden" }}>
+          <div style={{ display: "flex", gap: 2, marginBottom: 6 }}>
+            <div style={{ width: 50 }} />
+            {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d => (
+              <div key={d} style={{ flex: 1, textAlign: "center", fontSize: 8, fontFamily: "'Space Mono', monospace", color: t.heatmapDayLabel }}>{d}</div>
+            ))}
+          </div>
+          {stats.weeks.map((week, wi) => (
+            <div key={wi} style={{ display: "flex", gap: 2, marginBottom: 2 }}>
+              <div style={{ width: 50, fontSize: 8, fontFamily: "'Space Mono', monospace", color: t.heatmapWeekLabel, display: "flex", alignItems: "center" }}>
+                {MONTH_NAMES[week.start.getMonth()]} {week.start.getDate()}
+              </div>
+              {week.days.map((day, di) => {
+                let bg = t.heatmapEmpty;
+                let border = `1px solid ${t.heatmapEmptyBorder}`;
+                if (day) {
+                  if (!day.isWorkout) { bg = "rgba(127,140,141,0.15)"; border = "1px solid rgba(127,140,141,0.2)"; }
+                  else if (day.completed) { bg = "rgba(74,222,128,0.3)"; border = "1px solid rgba(74,222,128,0.4)"; }
+                  else if (day.done > 0) { bg = "rgba(245,158,11,0.25)"; border = "1px solid rgba(245,158,11,0.3)"; }
+                  else if (day.date < new Date()) { bg = "rgba(239,68,68,0.15)"; border = "1px solid rgba(239,68,68,0.2)"; }
+                }
+                return <div key={di} style={{ flex: 1, aspectRatio: "1", borderRadius: 4, background: bg, border, minHeight: 20 }} title={day ? `${dateToKey(day.date)}: ${day.done}/${day.total}` : ""} />;
+              })}
+            </div>
+          ))}
+          <div style={{ display: "flex", gap: 12, marginTop: 10, justifyContent: "center", flexWrap: "wrap" }}>
+            {[
+              { color: "rgba(74,222,128,0.3)", label: "Complete" },
+              { color: "rgba(245,158,11,0.25)", label: "Partial" },
+              { color: "rgba(239,68,68,0.15)", label: "Missed" },
+              { color: "rgba(127,140,141,0.15)", label: "Rest" },
+            ].map(l => (
+              <div key={l.label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                <div style={{ width: 10, height: 10, borderRadius: 2, background: l.color }} />
+                <span style={{ fontSize: 8, fontFamily: "'Space Mono', monospace", color: t.legendLabel }}>{l.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {stats.topExercises.length > 0 && (
+          <>
+            <div style={sectionTitleStyle}>Most Done Exercises</div>
+            <div style={{ background: t.heatmapBg, border: `1px solid ${t.heatmapBorder}`, borderRadius: 12, padding: 14 }}>
+              {stats.topExercises.map(([name, count], i) => {
+                const maxCount = stats.topExercises[0][1];
+                const pct = Math.round((count / maxCount) * 100);
+                return (
+                  <div key={name} style={{ marginBottom: i < stats.topExercises.length - 1 ? 8 : 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: t.topExName }}>{i + 1}. {name}</span>
+                      <span style={{ fontSize: 10, fontFamily: "'Space Mono', monospace", color: t.topExCount, fontWeight: 700 }}>{count}x</span>
+                    </div>
+                    <div style={{ height: 4, background: t.topExBarBg, borderRadius: 2, overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: `${pct}%`, borderRadius: 2, background: `hsl(${220 + i * 15}, 70%, 60%)`, transition: "width 0.3s" }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {/* ── Body Part Breakdown ── */}
+        {stats.bodyParts.length > 0 && (
+          <>
+            <div style={sectionTitleStyle}>Body Trained</div>
+            <div style={{ background: t.heatmapBg, border: `1px solid ${t.heatmapBorder}`, borderRadius: 12, padding: 14 }}>
+              {(() => {
+                const maxBp = stats.bodyParts[0][1];
+                const BODY_COLORS = {
+                  Chest: "#e74c3c", Back: "#3498db", Shoulders: "#9b59b6", Biceps: "#2ecc71",
+                  Triceps: "#e67e22", Quads: "#1abc9c", Hamstrings: "#16a085", Glutes: "#f39c12",
+                  Calves: "#d35400", Core: "#facc15", Cardio: "#ef4444", "Full Body": "#818cf8",
+                  Forearms: "#8e44ad", Traps: "#2980b9", Recovery: "#7f8c8d",
+                };
+                return stats.bodyParts.map(([name, count], i) => {
+                  const pct = Math.round((count / maxBp) * 100);
+                  const color = BODY_COLORS[name] || "#888";
+                  return (
+                    <div key={name} style={{ marginBottom: i < stats.bodyParts.length - 1 ? 10 : 0 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <div style={{ width: 8, height: 8, borderRadius: "50%", background: color, flexShrink: 0 }} />
+                          <span style={{ fontSize: 12, fontWeight: 700, color: t.topExName }}>{name}</span>
+                        </div>
+                        <span style={{ fontSize: 10, fontFamily: "'Space Mono', monospace", color: t.topExCount, fontWeight: 700 }}>{count} hits</span>
+                      </div>
+                      <div style={{ height: 6, background: t.topExBarBg, borderRadius: 3, overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${pct}%`, borderRadius: 3, background: color, transition: "width 0.3s", opacity: 0.85 }} />
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          </>
+        )}
+
+        <div style={sectionTitleStyle}>Workout Split</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 6 }}>
+          {DAY_TEMPLATES.filter(tp => tp.type === "workout").map((tmpl, i) => {
+            const matchingDays = stats.dayResults.filter(r => r.template.session === tmpl.session);
+            const completed = matchingDays.filter(r => r.completed).length;
+            const total = matchingDays.length;
+            const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+            return (
+              <div key={i} style={{ ...statCardStyle, textAlign: "left", padding: "12px 14px", display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ fontSize: 22 }}>{tmpl.icon}</span>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: tmpl.color }}>{tmpl.session}</span>
+                    <span style={{ fontSize: 10, fontFamily: "'Space Mono', monospace", color: t.splitCount }}>{completed}/{total}</span>
+                  </div>
+                  <div style={{ height: 4, background: t.splitBarBg, borderRadius: 2, overflow: "hidden", marginTop: 6 }}>
+                    <div style={{ height: "100%", width: `${pct}%`, borderRadius: 2, background: tmpl.color, transition: "width 0.3s" }} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div style={{ padding: "24px 0 14px", fontSize: 10, fontFamily: "'Space Mono', monospace", color: t.textFooter, textAlign: "center", letterSpacing: 0.5 }}>
+        Numbers don't lie. Keep grinding.
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN APP ────────────────────────────────────────────────────────
+
+function App() {
+  const [currentDate, setCurrentDate] = useState(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    // Clamp to start date
+    return d < CYCLE_START ? new Date(CYCLE_START) : d;
+  });
+  const [data, setData] = useState(() => loadData());
+  const [showStats, setShowStats] = useState(false);
+  const [theme, setTheme] = useState(() => loadTheme());
+  const [animDir, setAnimDir] = useState(0);
+  const [animating, setAnimating] = useState(false);
+  const touchRef = useRef({ startX: 0, startY: 0 });
+  const containerRef = useRef(null);
+
+  const t = THEMES[theme];
+
+  // Apply theme to body
+  useEffect(() => {
+    document.body.className = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#1a1a2e" : "#f4f4f8";
+  }, [theme]);
+
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    saveTheme(next);
+  };
+
+  const template = getDayTemplate(currentDate);
+  const dayKey = dateToKey(currentDate);
+
+  const allExerciseKeys = template.sections.flatMap(s => s.exercises);
+  const totalExercises = allExerciseKeys.length;
+  const doneCount = allExerciseKeys.filter((_, i) => data.checked[`${dayKey}-${i}`]).length;
+  const allDone = doneCount === totalExercises;
+
+  const clampDate = (date) => {
+    const d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    return d < CYCLE_START ? new Date(CYCLE_START) : d;
+  };
+
+  const goToDay = (offset) => {
+    if (animating) return;
+    const next = addDays(currentDate, offset);
+    if (isBeforeStart(next)) return;
+    setAnimDir(offset > 0 ? 1 : -1);
+    setAnimating(true);
+    setTimeout(() => {
+      setCurrentDate(clampDate(next));
+      setAnimDir(0);
+      setAnimating(false);
+    }, 200);
+  };
+
+  const goToToday = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    setCurrentDate(clampDate(today));
+  };
+
+  const handleTouchStart = (e) => {
+    touchRef.current.startX = e.touches[0].clientX;
+    touchRef.current.startY = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e) => {
+    const dx = e.changedTouches[0].clientX - touchRef.current.startX;
+    const dy = e.changedTouches[0].clientY - touchRef.current.startY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) goToDay(1);
+      else goToDay(-1);
+    }
+  };
+
+  const toggleExercise = (globalIdx) => {
+    const key = `${dayKey}-${globalIdx}`;
+    const next = { ...data, checked: { ...data.checked, [key]: !data.checked[key] } };
+    setData(next);
+    saveData(next);
+  };
+
+  const toggleAll = () => {
+    const next = { ...data, checked: { ...data.checked } };
+    allExerciseKeys.forEach((_, i) => { next.checked[`${dayKey}-${i}`] = !allDone; });
+    setData(next);
+    saveData(next);
+  };
+
+  const isToday = dateToKey(currentDate) === dateToKey(new Date());
+  const weekNum = getWeekNumber(currentDate);
+  const cycleNum = getCycleNumber(currentDate);
+  const progressPct = totalExercises > 0 ? Math.round((doneCount / totalExercises) * 100) : 0;
+  const atStart = isBeforeStart(addDays(currentDate, -1));
+
+  if (showStats) {
+    return <StatsPage data={data} onClose={() => setShowStats(false)} theme={theme} />;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      style={{
+        fontFamily: "'Inter', -apple-system, sans-serif",
+        maxWidth: 540, margin: "0 auto", padding: "0 0 40px",
+        minHeight: "100vh", color: t.text, position: "relative", overflow: "hidden",
+      }}
+    >
+      {/* ── Top Header ── */}
+      <div style={{ background: `linear-gradient(135deg, ${template.color}dd, ${template.color}88)`, padding: "24px 20px 20px", position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+          <div style={{ fontSize: 10, fontFamily: "'Space Mono', monospace", letterSpacing: 3, textTransform: "uppercase", color: t.headerTextDim, fontWeight: 700 }}>
+            Milkha Mode
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ fontSize: 9, fontFamily: "'Space Mono', monospace", background: t.headerOverlay, padding: "3px 8px", borderRadius: 10, color: t.headerTextBright }}>
+              Week {weekNum > 0 ? weekNum : "—"} / Cycle {cycleNum}
+            </span>
+            <button onClick={() => setShowStats(true)} style={{
+              fontSize: 9, fontFamily: "'Space Mono', monospace", background: t.headerOverlay,
+              padding: "3px 10px", borderRadius: 10, color: t.headerTextBright, border: "none",
+              cursor: "pointer", fontWeight: 700, letterSpacing: 1,
+            }}>STATS</button>
+            <button onClick={toggleTheme} style={{
+              fontSize: 14, background: t.headerOverlay, border: "none", borderRadius: 10,
+              width: 28, height: 22, color: "white", cursor: "pointer",
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }}>{theme === "dark" ? "☀" : "🌙"}</button>
+          </div>
+        </div>
+
+        {/* Date Navigation */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+          <button onClick={() => goToDay(-1)} disabled={atStart} style={{
+            background: atStart ? "rgba(255,255,255,0.05)" : t.headerOverlay, border: "none", borderRadius: 8, width: 36, height: 36,
+            color: atStart ? "rgba(255,255,255,0.3)" : "white", fontSize: 18, cursor: atStart ? "default" : "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}>‹</button>
+          <div style={{ textAlign: "center" }}>
+            <div style={{
+              fontSize: 22, fontWeight: 800, color: "white",
+              opacity: animating ? 0 : 1,
+              transform: animDir !== 0 ? `translateX(${animDir * -30}px)` : "none",
+              transition: "all 0.2s ease",
+            }}>
+              {formatDate(currentDate)}
+            </div>
+            {!isToday && (
+              <button onClick={goToToday} style={{
+                fontSize: 9, fontFamily: "'Space Mono', monospace", background: "rgba(255,255,255,0.2)",
+                border: "none", borderRadius: 6, padding: "2px 10px", color: "white", cursor: "pointer",
+                marginTop: 4, letterSpacing: 1,
+              }}>GO TO TODAY</button>
+            )}
+            {isToday && (
+              <span style={{ fontSize: 9, fontFamily: "'Space Mono', monospace", color: t.headerTextMed, letterSpacing: 1 }}>TODAY</span>
+            )}
+          </div>
+          <button onClick={() => goToDay(1)} style={{
+            background: t.headerOverlay, border: "none", borderRadius: 8, width: 36, height: 36,
+            color: "white", fontSize: 18, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+          }}>›</button>
+        </div>
+
+        {/* Session Badge */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+          <span style={{ fontSize: 28 }}>{template.icon}</span>
+          <div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: "white" }}>{template.session}</div>
+            <div style={{ fontSize: 12, color: t.headerTextMed }}>{template.subtitle}</div>
+          </div>
+        </div>
+
+        {/* Progress Bar */}
+        <div style={{ marginTop: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, fontFamily: "'Space Mono', monospace", color: t.headerTextDim, marginBottom: 4 }}>
+            <span>{doneCount}/{totalExercises} done</span>
+            <span style={{ fontWeight: 700, color: allDone ? "#4ade80" : t.headerTextBright }}>{progressPct}%</span>
+          </div>
+          <div style={{ height: 6, background: "rgba(255,255,255,0.15)", borderRadius: 3, overflow: "hidden" }}>
+            <div style={{
+              height: "100%", width: `${progressPct}%`, borderRadius: 3,
+              background: allDone ? "#4ade80" : "rgba(255,255,255,0.8)",
+              transition: "width 0.4s cubic-bezier(0.4,0,0.2,1)",
+            }} />
+          </div>
+        </div>
+      </div>
+
+      {/* Swipe Hint */}
+      <div style={{ textAlign: "center", padding: "8px 0", fontSize: 10, fontFamily: "'Space Mono', monospace", color: t.swipeHint }}>
+        ← swipe to navigate →
+      </div>
+
+      {/* ── Exercises ── */}
+      <div style={{
+        padding: "0 16px",
+        opacity: animating ? 0.3 : 1,
+        transform: animDir !== 0 ? `translateX(${animDir * -20}px)` : "none",
+        transition: "all 0.2s ease",
+      }}>
+        <button onClick={toggleAll} style={{
+          width: "100%", padding: "10px", marginBottom: 16, borderRadius: 10,
+          background: allDone ? "rgba(74,222,128,0.1)" : t.btnBg,
+          border: `1px solid ${allDone ? "rgba(74,222,128,0.3)" : t.btnBorder}`,
+          color: allDone ? "#4ade80" : t.btnColor,
+          fontSize: 11, fontFamily: "'Space Mono', monospace", fontWeight: 700, letterSpacing: 1,
+          cursor: "pointer", textTransform: "uppercase",
+        }}>
+          {allDone ? "↩ Uncheck All" : "✓ Mark All Done"}
+        </button>
+
+        {(() => {
+          let globalIdx = 0;
+          return template.sections.map((section, si) => (
+            <div key={si} style={{ marginBottom: 24 }}>
+              <div style={{ marginBottom: 10 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: template.color, textTransform: "uppercase", letterSpacing: 1, fontFamily: "'Space Mono', monospace" }}>
+                  {section.title}
+                </div>
+                <div style={{ fontSize: 11, color: t.textMuted, marginTop: 3, lineHeight: 1.4 }}>{section.note}</div>
+              </div>
+
+              {section.exercises.map((exKey) => {
+                const ex = EXERCISES[exKey];
+                const idx = globalIdx++;
+                const checked = data.checked[`${dayKey}-${idx}`];
+
+                return (
+                  <div
+                    key={idx}
+                    onClick={() => toggleExercise(idx)}
+                    style={{
+                      display: "flex", gap: 12, padding: "12px", marginBottom: 6,
+                      background: checked ? "rgba(74,222,128,0.06)" : t.cardBg,
+                      border: `1px solid ${checked ? "rgba(74,222,128,0.15)" : t.cardBorder}`,
+                      borderRadius: 10, cursor: "pointer", transition: "all 0.15s",
+                    }}
+                  >
+                    <div style={{
+                      width: 22, height: 22, borderRadius: 6, flexShrink: 0, marginTop: 1,
+                      border: checked ? "2px solid #4ade80" : `2px solid ${t.checkBorder}`,
+                      background: checked ? "#4ade80" : "transparent",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      transition: "all 0.15s",
+                    }}>
+                      {checked && <svg width="11" height="9" viewBox="0 0 12 10" fill="none"><path d="M1 4.5L4.5 8L11 1" stroke={t.checkStroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                    </div>
+
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <span style={{
+                          fontSize: 14, fontWeight: 700,
+                          color: checked ? t.checkedTextColor : t.text,
+                          textDecoration: checked ? "line-through" : "none",
+                        }}>
+                          {ex.name}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 11, color: template.color, fontWeight: 600, marginTop: 2 }}>{ex.target}</div>
+                      <div style={{ fontSize: 11, color: t.textMuted, marginTop: 4, lineHeight: 1.5 }}>{ex.info}</div>
+                      <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+                        <span style={{ fontSize: 10, fontFamily: "'Space Mono', monospace", fontWeight: 700, background: t.pillBg, padding: "3px 8px", borderRadius: 6, color: t.pillColor }}>
+                          {ex.sets > 1 ? `${ex.sets} sets` : "1 set"}
+                        </span>
+                        <span style={{ fontSize: 10, fontFamily: "'Space Mono', monospace", fontWeight: 700, background: t.pillBg, padding: "3px 8px", borderRadius: 6, color: t.pillColor }}>
+                          {ex.reps} {typeof ex.reps === "number" ? "reps" : ""}
+                        </span>
+                        {ex.rest > 0 && (
+                          <span style={{ fontSize: 10, fontFamily: "'Space Mono', monospace", fontWeight: 700, background: t.pillBg, padding: "3px 8px", borderRadius: 6, color: t.pillColor }}>
+                            {ex.rest}s rest
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ));
+        })()}
+      </div>
+
+      {/* ── Day Dots Navigation ── */}
+      <div style={{ display: "flex", justifyContent: "center", gap: 6, padding: "16px 20px", flexWrap: "wrap" }}>
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = addDays(currentDate, i - 3);
+          if (isBeforeStart(d)) return <div key={i} style={{ width: 32, height: 32 }} />;
+          const tmpl = getDayTemplate(d);
+          const dk = dateToKey(d);
+          const isCurrent = dk === dayKey;
+
+          return (
+            <button
+              key={i}
+              onClick={() => setCurrentDate(clampDate(d))}
+              style={{
+                width: isCurrent ? 40 : 32, height: 32, borderRadius: 8,
+                background: isCurrent ? tmpl.color : t.dotBg,
+                border: `1px solid ${isCurrent ? tmpl.color : t.dotBorder}`,
+                color: isCurrent ? "white" : t.dotColor,
+                fontSize: 10, fontWeight: 700, fontFamily: "'Space Mono', monospace",
+                cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+                transition: "all 0.2s",
+              }}
+            >
+              <span>{d.getDate()}</span>
+              <span style={{ fontSize: 7, opacity: 0.7 }}>{DAY_NAMES[d.getDay()].slice(0, 2)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Footer */}
+      <div style={{ padding: "14px 0", fontSize: 10, fontFamily: "'Space Mono', monospace", color: t.textFooter, textAlign: "center", letterSpacing: 0.5 }}>
+        Sprint. Circuit. Shred. Repeat. Forever.
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
